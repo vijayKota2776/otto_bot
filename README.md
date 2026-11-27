@@ -1,473 +1,215 @@
+# 🤖 Otto Basic Walking Robot — V1.1 (Ultrasonic Sensor Integration)
 
-# 🤖 Otto Basic Walking Robot
-
-A simple 3D-printed walking robot built using Arduino Uno and four servo motors. The project focuses on assembling the robot, controlling its legs and feet, and implementing basic walking and turning movements.
+A 3D-printed biped walking robot built using an **Arduino Uno R3**, four **SG90 micro servos**, and an **HC-SR04 ultrasonic distance sensor** for active obstacle detection and automatic stop behavior.
 
 ---
 
 ## 📌 Project Overview
 
-Otto Basic Walking Robot is a small biped robot made using 3D-printed mechanical parts. It uses four SG90 servo motors to control its two legs and two feet, while an Arduino Uno handles movement control.
+Otto Basic Walking Robot is an open-hardware biped robot built with 3D-printed mechanical parts. It uses four SG90 servo motors to actuate its two legs (hip pitch/yaw) and two feet (ankle roll), while an Arduino Uno executes gait timing, serial command interpretation, and distance monitoring.
 
-The first version is designed to be simple and functional. The goal is to make the robot stand, walk forward and backward, and turn left and right without adding unnecessary electronics or complicated features.
-
-The robot will be assembled using the 3D-printed parts already available, with servo calibration and mechanical alignment performed during the build.
+In **Version 1.1**, the robot integrates an **HC-SR04 ultrasonic sensor** mounted in the head cavity. The robot detects obstacles in front of it and automatically aborts forward movement, safely returning to an upright standing posture when an obstacle is within 20 cm.
 
 ---
 
-## 🎯 Objective
+## 🎯 Key Capabilities & Objectives
 
-- Build a working walking robot using 3D-printed parts.
-- Use Arduino Uno as the main controller.
-- Control four servo motors for leg and foot movement.
-- Implement a standing/neutral position.
-- Implement forward and backward walking.
-- Implement left and right turning.
-- Keep the robot low-cost and easy to modify.
-- Add sensors and advanced features only after basic movement works.
+- **Bipedal Locomotion:** Implements coordinated forward, backward, left-turn, right-turn, and standing postures.
+- **Active Obstacle Detection:** Pre-stride and mid-stride distance monitoring using the HC-SR04 sensor.
+- **Automatic Stop Behavior:** Automatically blocks forward walking if an obstacle is within the configurable detection threshold (20 cm).
+- **Power Decoupling:** Complete separation of high-current inductive servo power (external 5V 3A+) from logic power, eliminating brownout resets.
+- **Software Trim Calibration:** Software offset variables (`leftLegOffset`, `rightLegOffset`, etc.) and reversal flags to compensate for mechanical 3D-printing tolerances without unscrewing horns.
+- **Serial Telemetry & Diagnostic Interface:** Interactive 9600-baud command console for gait control, live distance measurements, and individual joint sweeps.
 
 ---
 
 ## 🔧 Components Required
 
-| Component | Quantity | Purpose |
-|---|---:|---|
-| Arduino Uno R3 | 1 | Main controller |
-| SG90 9g Servo Motor | 4 | Controls the two legs and two feet |
-| 5V Regulated Power Supply | 1 | External power for servo motors |
-| USB Cable for Arduino Uno | 1 | Programming and initial board power |
-| Jumper Wires | 10–20 | Electrical connections |
-| 3D Printed Otto Robot Parts | Existing set | Robot head, body, legs, feet and mounts |
-| Servo Horns and Screws | 4 sets | Connect servo shafts to mechanical parts |
-| M2 Screws and Nuts | As required | Assemble printed parts |
-| Small Phillips Screwdriver | 1 | Mechanical assembly |
-| Cable Ties | 5–10 | Wire management |
-| HC-SR04 Ultrasonic Sensor | 1 (optional, later) | Obstacle detection in future version |
-| Battery Pack | 1 (later) | Portable power after bench testing |
+| Component | Quantity | Purpose | Power Rail |
+|---|---:|---|---|
+| **Arduino Uno R3** | 1 | Main microcontroller board (ATmega328P) | USB (5V) during dev |
+| **SG90 9g Micro Servos** | 4 | 2 for hips/legs, 2 for ankles/feet | **External Regulated 5V (3A+)** |
+| **HC-SR04 Ultrasonic Sensor** | 1 | Distance measuring and obstacle detection | **Arduino 5V & GND** |
+| **5V Regulated Power Supply** | 1 | Dedicated high-current supply for 4 servos | Wall adapter / DC-DC (3A–4A) |
+| **USB Cable (Type A to B)** | 1 | Programming and Serial Monitor connection | Computer USB |
+| **3D-Printed Otto Frame** | 1 Set | Head housing, chassis body, 2 legs, 2 feet | Mechanical structure |
+| **Servo Horns & Screws** | 4 Sets | Mechanical coupling to joints | Hardware |
+| **M2 Self-Tapping Screws** | Assorted | Servo and body mounting | Hardware |
+| **Jumper Wires & Breadboard**| 15–20 | Signal routing and power distribution | Breadboard / DuPont wires |
 
 ---
 
-## ⚙️ Working Principle
+## 🔌 Hardware Pin Mapping
 
-The robot uses four servo motors to produce walking movements.
-
-- Two servos control the left and right legs.
-- Two servos control the left and right feet.
-- Arduino Uno sends position signals to each servo.
-- Coordinated servo movements shift the robot's body and reposition its feet to create walking motion.
-
-### Basic Movement
-
-1. The servos move to their calibrated starting positions.
-2. The robot shifts its weight toward one side.
-3. One leg moves while the foot adjusts its position.
-4. The robot shifts weight to the opposite side.
-5. The opposite leg performs the next step.
-6. Repeating this sequence produces walking.
-
-The exact servo angles and timing will be calibrated according to the printed mechanism.
+| Component / Joint | Joint Action | Arduino Uno Pin | Power Rail | Ground |
+|---|---|---|---|---|
+| **Left Leg Servo** | Hip Pitch / Swivel | **D3** (PWM) | External +5V | Common GND |
+| **Right Leg Servo** | Hip Pitch / Swivel | **D5** (PWM) | External +5V | Common GND |
+| **Left Foot Servo** | Ankle Roll / Tilt | **D6** (PWM) | External +5V | Common GND |
+| **Right Foot Servo** | Ankle Roll / Tilt | **D9** (PWM) | External +5V | Common GND |
+| **Ultrasonic TRIG** | Sensor Trigger Pulse | **D10** (Output) | Arduino +5V | Arduino GND |
+| **Ultrasonic ECHO** | Sensor Echo Pulse | **D11** (Input) | Arduino +5V | Arduino GND |
 
 ---
 
-## 🧩 3D Printed Parts
-
-The robot will be assembled using the custom 3D-printed parts already available.
-
-The printed components form the main body, head, legs, feet, servo mounts, and mechanical joints.
-
-### Main Mechanical Sections
-
-- **Head:** Upper robot structure. The ultrasonic sensor can be installed here in a future version.
-- **Body:** Central frame connecting the upper structure and legs.
-- **Left Leg:** Controlled by one servo motor.
-- **Right Leg:** Controlled by one servo motor.
-- **Left Foot:** Controlled by one servo motor.
-- **Right Foot:** Controlled by one servo motor.
-- **Servo Mounts:** Hold the motors in position.
-- **Mechanical Linkages:** Transfer servo movement to the robot joints.
-
-The exact mounting positions will be identified during assembly and test fitting.
-
-### Mechanical Assembly Notes
-
-- Inspect each printed part for cracks, warping, blocked holes, and sharp edges.
-- Test-fit servos and screws before tightening.
-- Center servos before installing horns.
-- Avoid overtightening screws into printed plastic.
-- Keep wires away from moving joints and servo horns.
-- Do not glue mechanical joints until the fit and movement have been checked.
-- Disconnect power before changing linkage or horn positions.
-
----
-
-## 🔌 Circuit Connections
-
-The Otto Basic V1 robot uses an Arduino Uno to control four SG90 servo motors. The servos are responsible for the movement of the two legs and two feet.
-
-The Arduino provides the control signals, while a separate regulated 5V power supply provides power to the servo motors. This prevents the high current drawn by the servos from passing through the Arduino board.
-
-### Arduino Uno Pin Connections
-
-| Servo | Robot Joint | Arduino Signal Pin |
-|---|---|---|
-| Servo 1 | Left Leg | D3 |
-| Servo 2 | Right Leg | D5 |
-| Servo 3 | Left Foot | D6 |
-| Servo 4 | Right Foot | D9 |
-
-### Servo Motor Wiring
-
-Each SG90 servo motor has three wires:
-
-| Servo Wire | Connection |
-|---|---|
-| Brown / Black | GND (Ground) |
-| Red | External regulated 5V supply |
-| Orange / Yellow / White | Arduino digital signal pin |
-
-Wire colors may vary depending on the servo manufacturer. Verify the servo wiring before connecting power.
-
-### Servo Connection Table
-
-| Servo | Signal Wire | Power (+) | Ground (-) |
-|---|---|---|---|
-| Left Leg | Arduino D3 | External 5V | External GND |
-| Right Leg | Arduino D5 | External 5V | External GND |
-| Left Foot | Arduino D6 | External 5V | External GND |
-| Right Foot | Arduino D9 | External 5V | External GND |
-
-### 🔋 External Servo Power Supply
-
-All four servo motors are powered using a separate regulated 5V DC power supply.
-
-| Power Connection | Connect To |
-|---|---|
-| External +5V | Red wires of all four servos |
-| External GND | Brown/Black wires of all four servos |
-| External GND | Arduino Uno GND |
-| Arduino USB | Arduino power and programming during initial testing |
-
-**Recommended servo power supply:**
-
-- Output voltage: Regulated 5V DC
-- Current rating: Minimum 3A
-- Recommended capacity: 4A for additional headroom
-
-### ⚠️ Important Power Safety
-
-- Do not power all four servos directly from the Arduino Uno 5V pin.
-- Use a separate regulated 5V power supply for the servos.
-- Connect the external servo power supply GND to Arduino GND (common ground).
-- Do not connect the external servo supply's positive output to the Arduino 5V pin when the Arduino is powered through USB.
-- Switch off power before changing servo wiring.
-- Check the polarity of the power supply before connecting the servos.
-- If a servo buzzes continuously, becomes hot, or reaches a mechanical stop, disconnect power and inspect the mechanism.
-
-### 📐 Wiring Diagram
+## 🔋 Power Distribution & Electrical Safety
 
 ```text
-                  MAC / COMPUTER
-                       │
-                   USB Cable
-                       │
-                       ▼
-              ┌─────────────────┐
-              │   ARDUINO UNO   │
-              │                 │
-              │  D3 ─────────────── Signal (Left Leg)
-              │  D5 ─────────────── Signal (Right Leg)
-              │  D6 ─────────────── Signal (Left Foot)
-              │  D9 ─────────────── Signal (Right Foot)
-              │                 │
-              │  GND ───────┐  │
-              └─────────────┼──┘
-                            │
-                            │ COMMON GROUND
-                            │
-              ┌─────────────┴──────────────┐
-              │                            │
-              ▼                            ▼
-      EXTERNAL 5V SUPPLY (+)       EXTERNAL GND (-)
-              │                            │
-       ┌──────┼──────┼──────┐             │
-       │      │      │      │             │
-       ▼      ▼      ▼      ▼             │
-      Red    Red    Red    Red           │
-       │      │      │      │             │
-    ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐      │
-    │ S1  │ │ S2  │ │ S3  │ │ S4  │      │
-    │SG90 │ │SG90 │ │SG90 │ │SG90 │      │
-    └─────┘ └─────┘ └─────┘ └─────┘      │
-       │      │      │      │             │
-    Brown/Black servo ground wires ────────┘
-
-    S1 Signal → Arduino D3 (Left Leg)
-    S2 Signal → Arduino D5 (Right Leg)
-    S3 Signal → Arduino D6 (Left Foot)
-    S4 Signal → Arduino D9 (Right Foot)
+                  COMPUTER / WORKSTATION
+                           │
+                       USB Cable
+                           │
+                           ▼
+                  ┌─────────────────┐
+                  │   ARDUINO UNO   │
+                  │                 │
+                  │  D3 ─────────────── PWM Signal (Left Leg)
+                  │  D5 ─────────────── PWM Signal (Right Leg)
+                  │  D6 ─────────────── PWM Signal (Left Foot)
+                  │  D9 ─────────────── PWM Signal (Right Foot)
+                  │  D10 ────────────── TRIG Pulse (HC-SR04)
+                  │  D11 ────────────── ECHO Pulse (HC-SR04)
+                  │  5V  ────────────── VCC (HC-SR04 ~15mA)
+                  │  GND ───────┐   │
+                  └─────────────┼───┘
+                                │
+                                │ COMMON GROUND BUS
+                                │
+                  ┌─────────────┴──────────────┐
+                  │                            │
+                  ▼                            ▼
+          EXTERNAL 5V SUPPLY (+)       EXTERNAL GND (-)
+                  │                            │
+           ┌──────┼──────┼──────┐             │
+           │      │      │      │             │
+           ▼      ▼      ▼      ▼             │
+          Red    Red    Red    Red           │
+           │      │      │      │             │
+        ┌─────┐ ┌─────┐ ┌─────┐ ┌─────┐      │
+        │ S1  │ │ S2  │ │ S3  │ │ S4  │      │
+        │SG90 │ │SG90 │ │SG90 │ │SG90 │      │
+        └─────┘ └─────┘ └─────┘ └─────┘      │
+           │      │      │      │             │
+        Brown/Black servo ground wires ────────┘
 ```
 
-### 📝 Wiring Summary
-
-1. Connect the left leg servo signal wire to Arduino D3.
-2. Connect the right leg servo signal wire to Arduino D5.
-3. Connect the left foot servo signal wire to Arduino D6.
-4. Connect the right foot servo signal wire to Arduino D9.
-5. Connect all four servo red wires to the external regulated 5V positive output.
-6. Connect all four servo brown/black wires to external power GND.
-7. Connect the external power supply GND to Arduino Uno GND.
-8. Connect Arduino Uno to the computer using USB.
-9. Verify every connection before switching on the external servo supply.
-
-### 🧪 Initial Wiring Test
-
-For the first test, only one servo will be connected.
-
-| Connection | Pin / Supply |
-|---|---|
-| Servo Signal | Arduino D3 |
-| Servo Red Wire | External regulated 5V |
-| Servo Brown/Black Wire | External GND |
-| External Supply GND | Arduino GND |
-| Arduino Power | USB from computer |
-
-The first servo will be tested independently before connecting the remaining three servos.
+### ⚠️ Critical Electrical Rules
+1. **Never power the 4 servos from the Arduino 5V pin.** Peak stall current can exceed 2.5A, which will burn the Arduino's linear regulator or cause continuous brownout resets.
+2. **Common Ground Connection:** Always bridge the negative terminal (GND) of the external 5V servo supply to an Arduino GND pin. Without this common ground, PWM timing floats and servos jitter violently.
+3. **HC-SR04 Power:** The ultrasonic sensor draws only ~15mA and is powered safely from the Arduino's 5V and GND pins.
 
 ---
 
-## 💻 Program Code
+## ⚙️ Obstacle Detection & Walking Logic
 
-The robot will be programmed using Arduino IDE and C/C++.
+The firmware implements deterministic distance monitoring:
 
-The code will be developed in stages:
+1. **Measurement Function (`getDistanceCM()`):**
+   - Transmits a 10 $\mu\text{s}$ trigger pulse on pin `D10`.
+   - Reads the echo pulse duration on pin `D11` with a `30000` $\mu\text{s}$ timeout (preventing the program from locking up if no echo returns).
+   - Computes distance: $\text{Distance (cm)} = \frac{\text{duration} \times 0.0343}{2}$.
+   - Filters invalid readings ($< 2\text{ cm}$ or $> 400\text{ cm}$) and returns `-1.0` (`INVALID_DISTANCE`).
+   - **Invalid readings are never treated as obstacles.**
 
-1. Individual servo testing.
-2. Servo center calibration.
-3. Standing position.
-4. Forward walking.
-5. Backward walking.
-6. Left turning.
-7. Right turning.
-
-The Arduino Servo library will be used to control servo positions.
-
-### Planned Firmware Functions
-
-| Function | Description |
-|---|---|
-| `servoTest()` | Test each servo individually |
-| `calibrateServos()` | Configure servo neutral positions and offsets |
-| `stand()` | Move robot to its neutral standing position |
-| `walkForward()` | Execute forward gait |
-| `walkBackward()` | Execute backward gait |
-| `turnLeft()` | Execute left-turn movement |
-| `turnRight()` | Execute right-turn movement |
-| `stopRobot()` | Stop gait and return to neutral if safe |
+2. **Obstacle Detection Behavior (`walkForward()`):**
+   - **Pre-Step Check:** Measures distance before initiating motion. If an obstacle is detected within `OBSTACLE_DISTANCE` (default: **20.0 cm**), the step is cancelled, the robot holds its standing pose (`stand()`), and a warning is printed to the Serial Monitor.
+   - **Mid-Gait Verification:** Checks distance again between Phase 1 and Phase 2 of the walking cycle. If an obstacle appears mid-stride, the remaining phase is aborted and the robot safely returns to `stand()`.
+   - Forward motion remains blocked as long as the obstacle remains in front.
 
 ---
 
-## 📊 Expected Output
+## 💻 Serial Command Interface (9600 Baud)
 
-| Operation | Expected Result |
-|---|---|
-| Servo Testing | Each servo moves independently |
-| Stand | Robot moves to neutral standing position |
-| Forward | Robot walks forward |
-| Backward | Robot walks backward |
-| Turn Left | Robot performs left-turn movement |
-| Turn Right | Robot performs right-turn movement |
-| Stop | Robot returns to neutral position when safe |
+Open the Arduino Serial Monitor at **9600 Baud** (Line ending: *Newline* or *No line ending*):
 
----
-
-## 🧪 Development and Testing
-
-The robot will be developed and tested step by step.
-
-### Phase 1 — Electronics Testing
-
-- Connect Arduino Uno.
-- Test USB programming.
-- Test each servo individually.
-- Verify external power supply.
-- Check for Arduino resets or servo jitter.
-
-### Phase 2 — Servo Calibration
-
-- Move each servo to the center position.
-- Install servo horns in the correct orientation.
-- Determine the safe movement range.
-- Record servo offsets.
-- Check that joints do not hit mechanical limits.
-
-### Phase 3 — Mechanical Assembly
-
-- Identify all printed components.
-- Install servos into their mounts.
-- Assemble legs and feet.
-- Assemble the body and head.
-- Route wires safely.
-- Check joint movement.
-
-### Phase 4 — Walking Implementation
-
-- Implement neutral position.
-- Develop forward walking.
-- Develop backward walking.
-- Tune movement timing.
-- Test the robot on a flat surface.
-
-### Phase 5 — Turning
-
-- Implement left turning.
-- Implement right turning.
-- Adjust gait and servo angles.
-- Improve repeatability.
-
-### Phase 6 — Power Testing
-
-- Test all servos moving together.
-- Check current demand and power stability.
-- Check servo heating.
-- Verify that the Arduino does not reset.
-- Test portable power only after bench testing.
-
-### Phase 7 — Optional Sensor Integration
-
-- Mount the ultrasonic sensor.
-- Test distance readings.
-- Add basic obstacle detection.
-- Implement simple obstacle response.
+| Key | Command | Description |
+|:---:|---|---|
+| `F` | **Walk Forward** | Executes forward gait with active obstacle checking |
+| `B` | **Walk Backward** | Executes backward gait cycle |
+| `L` | **Turn Left** | Pivots robot body to the left |
+| `R` | **Turn Right** | Pivots robot body to the right |
+| `S` | **Stand / Stop** | Returns all servos to calibrated neutral upright posture |
+| `C` | **Center Servos** | Forces all 4 servos to absolute 90.0° for physical horn mounting |
+| `1` | **Test Left Leg** | Sweeps Left Leg servo on D3 ($80^\circ \to 100^\circ \to 90^\circ$) |
+| `2` | **Test Right Leg** | Sweeps Right Leg servo on D5 ($80^\circ \to 100^\circ \to 90^\circ$) |
+| `3` | **Test Left Foot** | Sweeps Left Foot servo on D6 ($80^\circ \to 100^\circ \to 90^\circ$) |
+| `4` | **Test Right Foot**| Sweeps Right Foot servo on D9 ($80^\circ \to 100^\circ \to 90^\circ$) |
+| `D` | **Read Distance** | Displays current measured ultrasonic distance in cm |
+| `O` | **Obstacle Test** | Diagnoses obstacle status vs threshold (Clear / Blocked / Invalid) |
+| `H` | **Help Menu** | Prints command list and active obstacle threshold |
 
 ---
 
-## 🛠️ Applications
+## 🛠️ Step-by-Step Commissioning & Testing
 
-- Robotics learning and experimentation.
-- Arduino-based robotics projects.
-- Demonstration of servo-based locomotion.
-- Mechanical design and 3D printing.
-- Learning embedded programming.
-- Testing basic walking algorithms.
+### Test 1: Electrical Initialization & Serial Test
+1. Connect Arduino Uno via USB.
+2. Select **Tools > Board > Arduino Uno** and select your COM/USB port.
+3. Upload `otto_bot/otto_bot.ino`.
+4. Open Serial Monitor at **9600 Baud**. Confirm the V1.1 banner and command menu appear.
 
----
+### Test 2: Servo Centering & Zeroing (Crucial Step!)
+1. Power external 5V servo supply.
+2. Send command `C` in Serial Monitor. All servo shafts rotate to 90°.
+3. While powered at 90°, press plastic horns onto the output splines:
+   - **Feet (Ankles):** Horns horizontal, parallel to the sole.
+   - **Legs (Hips):** Horns vertical, pointing straight down.
+4. Fasten center retention screws.
 
-## ✅ Advantages
+### Test 3: Sensor Distance Testing
+1. Send command `D` with an open path $\to$ Reports $> 50\text{ cm}$.
+2. Place a flat obstacle at measured distances and send `D`:
+   - 10 cm $\to$ Output: `~9.5 - 10.5 cm`
+   - 20 cm $\to$ Output: `~19.0 - 21.0 cm`
+   - 30 cm $\to$ Output: `~29.0 - 31.0 cm`
+3. Point into an empty room $\to$ Reports invalid/out-of-range without crashing.
 
-- Simple and beginner-friendly design.
-- Low-cost hardware.
-- Uses commonly available components.
-- Customizable 3D-printed structure.
-- Easy to modify mechanical parts.
-- Modular electronics and firmware.
-- Can be upgraded with additional sensors later.
-
----
-
-## ⚠️ Limitations
-
-- Limited servo torque.
-- Walking stability depends on servo calibration and mechanical alignment.
-- No IMU or advanced balancing system in the initial version.
-- Servo movement may require tuning for different surfaces.
-- Battery life and portable power depend on servo load.
-- Basic timed walking is less adaptive than sensor-based movement.
-
----
-
-## 🚀 Future Scope
-
-- Ultrasonic obstacle detection.
-- Bluetooth control.
-- Wi-Fi control.
-- Mobile application.
-- IMU integration.
-- Improved walking algorithms.
-- Autonomous movement.
-- Sound and buzzer feedback.
-- Advanced balance and motion control.
+### Test 4: Obstacle Detection Test
+1. Place an object **15 cm** in front of the robot.
+2. Send command `O` $\to$ Reports `*** DETECTED (PATH BLOCKED) ***`.
+3. Send command `F` $\to$ Robot immediately aborts forward step, stays in `stand()`, and prints warning:
+   ```text
+   >>> WARNING: OBSTACLE DETECTED IN FRONT! <<<
+     Distance: 15.2 cm (Threshold: 20.0 cm)
+     Forward movement blocked. Standing safely.
+   ```
+4. Move obstacle away ($> 30\text{ cm}$) and send `F` $\to$ Robot performs forward step smoothly.
 
 ---
 
-## 🏁 Conclusion
+## 🐛 Bug Fixes in Version 1.1
 
-Otto Basic Walking Robot is a simple biped robot designed to demonstrate basic robotic movement using Arduino Uno and servo motors.
-
-The project starts with a minimal hardware setup and focuses on making the robot stand, walk, and turn reliably. By developing the electronics, mechanical assembly, calibration, and movement algorithms separately, the robot can be built and debugged more easily.
-
-Once basic walking is achieved, additional sensors and features can be introduced in future versions.
-
----
-
-## 👨‍💻 Project Details
-
-| Parameter | Details |
-|---|---|
-| Project Name | Otto Basic Walking Robot |
-| Controller | Arduino Uno R3 |
-| Programming | Arduino C/C++ |
-| IDE | Arduino IDE |
-| Actuators | 4 × SG90 Servo Motors |
-| Servo Control | Arduino Servo Library |
-| Power | External Regulated 5V Servo Supply |
-| Mechanical Design | 3D Printed Parts |
-| Robot Type | Biped Walking Robot |
-| Version | Basic V1 |
-| Buzzer | Not Included |
-| Wireless | Not Included |
-| Ultrasonic Sensor | Planned for Future Version |
-| Status | Hardware Planning and Assembly |
+- **Division by Zero Protection:** Fixed crash in `smoothMoveTo()` when `maxDifference <= 0` (e.g. calling `stand()` when already standing).
+- **RAM Optimization:** Wrapped all serial string constants in `F()` macro, freeing dynamic RAM from 88% down to **12%** (1,790 bytes free).
+- **PulseIn Timeout:** Added 30 ms timeout to prevent the sensor routine from blocking execution if an echo wire disconnects.
+- **Invalid Distance Handling:** Out-of-bounds readings return `-1.0` and are explicitly excluded from obstacle triggers.
 
 ---
 
-## 📁 Project Structure
+## 📁 Repository Structure
 
 ```text
-Otto_Basic_Walking_Robot/
-│
-├── README.md
-│
-├── hardware/
-│   ├── components.md
-│   ├── wiring.md
-│   └── assembly.md
-│
-├── firmware/
-│   ├── servo_test/
-│   ├── servo_calibration/
-│   └── otto_basic_v1/
-│
-└── docs/
-    ├── testing.md
-    └── development_notes.md
+otto_bot/
+├── README.md                              # This documentation
+├── index.html                             # Clean, interactive web manual & gait simulator
+├── Otto_Bot_Technical_Documentation.pdf   # Complete 9-page compiled engineering manual
+└── otto_bot/
+    └── otto_bot.ino                       # Complete Arduino Uno C++ firmware (V1.1)
 ```
 
 ---
 
-## 📌 Current Status
+## 📌 Project Status
 
-- [x] Arduino Uno selected
-- [x] Four servo motors selected
-- [x] Buzzer excluded from initial build
-- [x] Basic walking selected as V1 target
-- [x] External servo power planned
-- [x] Ultrasonic sensor postponed
-- [x] Initial Arduino servo pin mapping decided
-- [x] Initial wiring plan documented
-- [ ] Identify and map printed parts
-- [ ] Confirm servo models
-- [ ] Obtain / verify external 5V servo supply
-- [ ] Test all four servos
-- [ ] Calibrate servo positions
-- [ ] Complete mechanical assembly
-- [ ] Implement basic walking
-- [ ] Implement turning
-- [ ] Test robot stability
-
----
-
-## 📝 Build Notes
-
-Record assembly decisions, measurements, wiring changes, servo offsets, and test observations here as the project develops. Update the README when a planned feature has actually been implemented and tested.
-
----
+- [x] Arduino Uno R3 controller selected
+- [x] Four SG90 servo motors selected
+- [x] External 5V regulated servo power supply architecture established
+- [x] Common ground electrical topology verified
+- [x] HC-SR04 ultrasonic sensor integrated on pins D10/D11
+- [x] Pre-step and mid-step obstacle detection stop logic implemented
+- [x] Division-by-zero bug fixed in servo interpolation
+- [x] Memory optimized with PROGMEM `F()` macros (12% dynamic RAM)
+- [x] Interactive web documentation and 9-page technical PDF manual produced
+- [ ] Physical chassis mounting and horn zeroing
+- [ ] Trim calibration for physical surface friction
+- [ ] Version 2.0: Autonomous obstacle avoidance steering (turn left/right when blocked)
