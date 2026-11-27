@@ -70,6 +70,14 @@
       padding: 0;
     }
 
+    html {
+      scroll-behavior: smooth;
+    }
+
+    section[id] {
+      scroll-margin-top: 28px;
+    }
+
     body {
       font-family: var(--font-sans);
       background-color: var(--bg);
@@ -137,13 +145,14 @@
     .nav-item {
       display: flex;
       align-items: center;
-      padding: 7px 10px;
+      padding: 8px 12px;
       font-size: 0.88rem;
       color: var(--text-muted);
       text-decoration: none;
       border-radius: 6px;
       transition: all 0.15s ease;
       font-weight: 500;
+      border-left: 3px solid transparent;
     }
     .nav-item:hover {
       background: var(--bg-card);
@@ -153,6 +162,7 @@
       background: var(--primary-light);
       color: var(--primary);
       font-weight: 600;
+      border-left-color: var(--primary);
     }
 
     .sidebar-footer {
@@ -1273,7 +1283,56 @@ int moveDelay       = 350; // Delay between gait keyframes (ms)</code></pre>
       }
     }
 
-    window.addEventListener('DOMContentLoaded', loadChecklist);
+    // Sidebar Active Tab Switching & Scrollspy
+    const navItems = document.querySelectorAll('.nav-item');
+    const sections = document.querySelectorAll('section[id]');
+
+    navItems.forEach(item => {
+      item.addEventListener('click', function() {
+        navItems.forEach(n => n.classList.remove('active'));
+        this.classList.add('active');
+      });
+    });
+
+    let scrollTimeout;
+    function updateActiveNavOnScroll() {
+      const scrollPos = window.scrollY + 140;
+      let currentId = '';
+
+      sections.forEach(section => {
+        const top = section.offsetTop;
+        const height = section.offsetHeight;
+        if (scrollPos >= top && scrollPos < top + height) {
+          currentId = section.getAttribute('id');
+        }
+      });
+
+      if ((window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 60)) {
+        if (sections.length > 0) {
+          currentId = sections[sections.length - 1].getAttribute('id');
+        }
+      }
+
+      if (currentId) {
+        navItems.forEach(item => {
+          if (item.getAttribute('href') === '#' + currentId) {
+            item.classList.add('active');
+          } else {
+            item.classList.remove('active');
+          }
+        });
+      }
+    }
+
+    window.addEventListener('scroll', () => {
+      if (scrollTimeout) cancelAnimationFrame(scrollTimeout);
+      scrollTimeout = requestAnimationFrame(updateActiveNavOnScroll);
+    }, { passive: true });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadChecklist();
+      updateActiveNavOnScroll();
+    });
   </script>
 </body>
 </html>
