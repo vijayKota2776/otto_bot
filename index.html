@@ -564,9 +564,9 @@
     <div class="sidebar-header">
       <div class="brand-title">
         <span>🤖 Otto Bot</span>
-        <span class="brand-tag">v1.0</span>
+        <span class="brand-tag">v1.1</span>
       </div>
-      <div class="brand-meta">Arduino Uno &bull; 4x SG90 Micro Servos</div>
+      <div class="brand-meta">Arduino Uno &bull; 4x SG90 &bull; HC-SR04 Sensor</div>
     </div>
 
     <div class="nav-group">
@@ -593,22 +593,23 @@
   <main class="doc-content">
     
     <header>
-      <h1 class="doc-title">Otto Basic Walking Robot</h1>
-      <p class="doc-subtitle">Official build guide, schematic wiring reference, servo center calibration, and firmware control documentation for the Otto 4-axis biped robot.</p>
+      <h1 class="doc-title">Otto Basic Walking Robot — V1.1</h1>
+      <p class="doc-subtitle">Engineering manual, dual-power schematics, HC-SR04 ultrasonic obstacle avoidance integration, and Arduino Uno firmware control documentation for the Otto 4-axis biped robot.</p>
     </header>
 
     <!-- 1. System Overview -->
     <section id="overview">
       <h2 class="section-heading">1. System Overview</h2>
       <p>
-        The <strong>Otto Basic Walking Robot (V1)</strong> is an open-hardware biped locomotion platform designed to demonstrate 2-legged walking dynamics using accessible maker hardware: an <strong>Arduino Uno R3</strong> microcontroller, four <strong>SG90 micro servos</strong>, and 3D-printed body components.
+        The <strong>Otto Basic Walking Robot (V1.1)</strong> is an open-hardware biped locomotion platform built using an <strong>Arduino Uno R3</strong> microcontroller, four <strong>SG90 micro servos</strong>, and an <strong>HC-SR04 ultrasonic distance sensor</strong> mounted into the head cavity.
       </p>
       <p>
-        Locomotion is generated through coordinated center-of-gravity (CoG) weight shifts:
+        Locomotion is generated through coordinated center-of-gravity (CoG) weight shifts with active obstacle detection:
       </p>
       <ul>
         <li><strong>Left & Right Foot Servos:</strong> Ankle joints that tilt the entire chassis laterally, lifting the opposite foot clear off the floor.</li>
         <li><strong>Left & Right Leg Servos:</strong> Hip joints that rotate the swinging leg forward or backward while unloaded.</li>
+        <li><strong>HC-SR04 Ultrasonic Sensor:</strong> Measures frontal distance before each forward step; automatically halts forward motion and returns to an upright standing posture if an obstacle is within 20 cm.</li>
       </ul>
     </section>
 
@@ -645,6 +646,12 @@
               <td>1</td>
               <td>5V DC output, 3.0A to 4.0A minimum rating</td>
               <td>Powers the 4 servos (prevents Arduino reset)</td>
+            </tr>
+            <tr>
+              <td><strong>HC-SR04 Ultrasonic Sensor</strong></td>
+              <td>1</td>
+              <td>Non-contact sonar ranging module (2cm–400cm)</td>
+              <td>Obstacle detection & automatic forward stop (Pins D10 & D11)</td>
             </tr>
             <tr>
               <td><strong>3D Printed Frame</strong></td>
@@ -736,6 +743,20 @@
               <td><span class="badge badge-pwm">Digital 9 (PWM)</span></td>
               <td><span class="badge badge-vcc">External +5V</span></td>
               <td><span class="badge badge-gnd">Common GND</span></td>
+            </tr>
+            <tr>
+              <td><strong>Ultrasonic TRIG</strong></td>
+              <td>Trigger Pulse Output</td>
+              <td><span class="badge badge-pwm">Digital 10 (Output)</span></td>
+              <td><span class="badge badge-vcc">Arduino +5V</span></td>
+              <td><span class="badge badge-gnd">Arduino GND</span></td>
+            </tr>
+            <tr>
+              <td><strong>Ultrasonic ECHO</strong></td>
+              <td>Echo Pulse Input</td>
+              <td><span class="badge badge-pwm">Digital 11 (Input)</span></td>
+              <td><span class="badge badge-vcc">Arduino +5V</span></td>
+              <td><span class="badge badge-gnd">Arduino GND</span></td>
             </tr>
           </tbody>
         </table>
@@ -868,7 +889,7 @@
               <td><code>F</code></td>
               <td><strong>Walk Forward</strong></td>
               <td><code>walkForward()</code></td>
-              <td>Executes cyclical forward walking gait</td>
+              <td>Executes forward gait with active obstacle detection stop</td>
             </tr>
             <tr>
               <td><code>B</code></td>
@@ -904,25 +925,43 @@
               <td><code>1</code></td>
               <td><strong>Test Left Leg</strong></td>
               <td><code>testServo(1)</code></td>
-              <td>Sweeps D3 from 60° to 120°</td>
+              <td>Sweeps D3 from 80° to 100° to 90°</td>
             </tr>
             <tr>
               <td><code>2</code></td>
               <td><strong>Test Right Leg</strong></td>
               <td><code>testServo(2)</code></td>
-              <td>Sweeps D5 from 60° to 120°</td>
+              <td>Sweeps D5 from 80° to 100° to 90°</td>
             </tr>
             <tr>
               <td><code>3</code></td>
               <td><strong>Test Left Foot</strong></td>
               <td><code>testServo(3)</code></td>
-              <td>Sweeps D6 from 60° to 120°</td>
+              <td>Sweeps D6 from 80° to 100° to 90°</td>
             </tr>
             <tr>
               <td><code>4</code></td>
               <td><strong>Test Right Foot</strong></td>
               <td><code>testServo(4)</code></td>
-              <td>Sweeps D9 from 60° to 120°</td>
+              <td>Sweeps D9 from 80° to 100° to 90°</td>
+            </tr>
+            <tr>
+              <td><code>D</code></td>
+              <td><strong>Read Distance</strong></td>
+              <td><code>getDistanceCM()</code></td>
+              <td>Reads HC-SR04 distance live in centimeters</td>
+            </tr>
+            <tr>
+              <td><code>O</code></td>
+              <td><strong>Obstacle Test</strong></td>
+              <td><code>printObstacleStatus()</code></td>
+              <td>Diagnoses obstacle presence against threshold (20 cm)</td>
+            </tr>
+            <tr>
+              <td><code>H</code></td>
+              <td><strong>Help Menu</strong></td>
+              <td><code>printHelp()</code></td>
+              <td>Prints full command directory & active obstacle threshold</td>
             </tr>
           </tbody>
         </table>
@@ -938,17 +977,19 @@
           <div class="t-dot t-green"></div>
           <span class="t-title">Arduino Serial Monitor &bull; 9600 Baud</span>
         </div>
-        <div class="terminal-output" id="term-out">================================
- Otto Basic Walking Robot - V1
- Arduino Uno / 4 SG90 Servos
-================================
+        <div class="terminal-output" id="term-out">=========================================
+  Otto Basic Walking Robot - V1.1
+  Arduino Uno R3 / 4 x SG90 Servos
+  HC-SR04 Ultrasonic Sensor Integrated
+=========================================
 Ready for commands:
-  F = Forward | B = Backward | L = Left | R = Right
-  S = Stand   | C = Center   | 1-4 = Servo test
+  F = Forward (obstacle check) | B = Backward | L = Left | R = Right
+  S = Stand   | C = Center     | 1-4 = Servo test
+  D = Distance| O = Obstacle test | H = Help
 &gt; Ready.</div>
         <div class="terminal-input-bar">
           <span class="terminal-prompt">&gt;</span>
-          <input type="text" class="terminal-input" id="term-input" placeholder="Type command (F, B, L, R, S, C, 1, 2, 3, 4) and press Enter" maxlength="1">
+          <input type="text" class="terminal-input" id="term-input" placeholder="Type command (F, B, L, R, S, C, 1-4, D, O, H) and press Enter" maxlength="1">
           <button class="terminal-btn" onclick="sendSerialCmd()">Send</button>
         </div>
       </div>
@@ -1144,16 +1185,19 @@ int moveDelay       = 350; // Delay between gait keyframes (ms)</code></pre>
     const termInput = document.getElementById('term-input');
 
     const cmdResponses = {
-      'F': 'Walking forward...\nLeft leg swing -> Right leg swing -> Gait cycle active',
+      'F': 'Checking distance: 48.5 cm (Path clear > 20 cm)\nWalking forward...\nLeft leg swing -> Right leg swing -> Gait cycle active',
       'B': 'Walking backward...\nReversing gait sequence',
       'L': 'Turning left...\nLeft foot pivot step',
       'R': 'Turning right...\nRight foot pivot step',
       'S': 'Stopping robot.\nReturning to neutral upright stand.',
       'C': 'Centering all servos at 90 degrees...\nCalibration position set.',
-      '1': 'Testing Servo 1 (Left Leg, D3): Sweeping 60 -> 120 -> 90',
-      '2': 'Testing Servo 2 (Right Leg, D5): Sweeping 60 -> 120 -> 90',
-      '3': 'Testing Servo 3 (Left Foot, D6): Sweeping 60 -> 120 -> 90',
-      '4': 'Testing Servo 4 (Right Foot, D9): Sweeping 60 -> 120 -> 90'
+      '1': 'Testing Servo 1 (Left Leg, D3): Sweeping 80 -> 100 -> 90',
+      '2': 'Testing Servo 2 (Right Leg, D5): Sweeping 80 -> 100 -> 90',
+      '3': 'Testing Servo 3 (Left Foot, D6): Sweeping 80 -> 100 -> 90',
+      '4': 'Testing Servo 4 (Right Foot, D9): Sweeping 80 -> 100 -> 90',
+      'D': 'Measuring distance...\n  Current Distance: 28.4 cm',
+      'O': '--- Obstacle Detection Report ---\n  Configured Threshold: 20.0 cm\n  Sensor Reading: 28.4 cm\n  Obstacle Status: CLEAR (Path open)\n---------------------------------',
+      'H': 'Available Commands: F, B, L, R, S, C, 1-4, D (Distance), O (Obstacle Test), H (Help)\nObstacle threshold: 20.0 cm'
     };
 
     function sendSerialCmd() {
@@ -1165,7 +1209,7 @@ int moveDelay       = 350; // Delay between gait keyframes (ms)</code></pre>
       if (cmdResponses[val]) {
         termOut.textContent += '\n' + cmdResponses[val];
       } else {
-        termOut.textContent += '\nUnknown command. Available: F, B, L, R, S, C, 1, 2, 3, 4';
+        termOut.textContent += '\nUnknown command. Available: F, B, L, R, S, C, 1-4, D, O, H';
       }
       termOut.scrollTop = termOut.scrollHeight;
     }
